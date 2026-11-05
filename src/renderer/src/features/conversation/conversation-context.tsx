@@ -616,6 +616,40 @@ const Conversation = createSimpleContext({
           updateStored(thinking, { ...thinking, items, streaming: true });
           return;
         }
+        // HoleA.I: thinking that streams before the snapshot naming it arrives (a remote server sends
+        // no snapshot per new item) joins the turn's thinking row instead of showing as a reply bubble.
+        if (event.itemType === "commentary") {
+          const body = cleanAgentMessageText(rawBody);
+          const row = messages.find((message) => message.kind === "thinking" && message.turnId === event.turnId);
+          if (row) {
+            updateStored(row, {
+              ...row,
+              items: [...(row.items ?? []), body],
+              itemIds: [...(row.itemIds ?? []), event.messageId],
+              itemCreatedAt: [...(row.itemCreatedAt ?? []), event.createdAt],
+              streaming: true,
+            });
+            return;
+          }
+          conversation.messages = [
+            ...messages,
+            createStoredMessage({
+              id: `thinking:${event.turnId}`,
+              turnId: event.turnId,
+              author: "agent",
+              body: "",
+              time: formatMessageTime(event.createdAt),
+              createdAt: event.createdAt,
+              streaming: true,
+              itemType: "commentary",
+              kind: "thinking",
+              items: [body],
+              itemIds: [event.messageId],
+              itemCreatedAt: [event.createdAt],
+            }),
+          ];
+          return;
+        }
         const message = createStoredMessage({
           id: event.messageId,
           turnId: event.turnId,

@@ -82,6 +82,8 @@ export type AgentEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      /** HoleA.I: "commentary" when the text is the agent's thinking, so a client never draws it as a reply. */
+      itemType?: "commentary";
     }
   | { type: "queue-invalidated"; agentId: string }
   | { type: "queue-changed"; snapshot: QueueSnapshot }
@@ -101,6 +103,8 @@ export type AgentEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      /** HoleA.I: "commentary" when the text is the agent's thinking, so a client never draws it as a reply. */
+      itemType?: "commentary";
     }
   | { type: "turn-progress"; agentId: string; threadId: string; turnId: string; detail: string }
   | { type: "turn-started"; agentId: string; threadId: string; turnId: string; origin?: AgentTurnOrigin }
@@ -246,7 +250,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.messageId) &&
         isString(value.delta) &&
         isString(value.createdAt) &&
-        isNumber(value.revision)
+        isNumber(value.revision) &&
+        (value.itemType === undefined || value.itemType === "commentary")
       );
     case "queue-invalidated":
       return isIdentifier(value.agentId);
@@ -267,7 +272,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.messageId) &&
         isString(value.delta) &&
         isString(value.createdAt) &&
-        isNumber(value.revision)
+        isNumber(value.revision) &&
+        (value.itemType === undefined || value.itemType === "commentary")
       );
     case "turn-progress":
       return (

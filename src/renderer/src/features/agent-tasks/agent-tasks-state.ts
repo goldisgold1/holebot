@@ -135,6 +135,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
         text: event.delta,
         createdAt: event.createdAt,
         status: "streaming",
+        ...(event.itemType ? { itemType: event.itemType } : {}),
       });
     });
   }

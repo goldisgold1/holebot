@@ -21,8 +21,8 @@ export interface DeltaBufferHooks {
 }
 
 export interface DeltaBufferOptions {
-  conversation: ConversationRuntime;
-  database: OpenBotDatabase;
+  conversation: Pick<ConversationRuntime, "ensureSnapshot">;
+  database: Pick<OpenBotDatabase, "persistStreamingMessage">;
   hooks: DeltaBufferHooks;
 }
 
@@ -36,8 +36,8 @@ export interface DeltaBufferOptions {
  * class never imports the facade.
  */
 export class DeltaBuffer {
-  readonly #conversation: ConversationRuntime;
-  readonly #database: OpenBotDatabase;
+  readonly #conversation: DeltaBufferOptions["conversation"];
+  readonly #database: DeltaBufferOptions["database"];
   readonly #hooks: DeltaBufferHooks;
   readonly #pending = new Map<string, BufferedDelta>();
 
@@ -79,6 +79,9 @@ export class DeltaBuffer {
         bytes: Buffer.byteLength(pending.text, "utf8"),
       },
     });
+    const commentary = snapshot.messages.some(
+      (message) => message.id === pending.messageId && message.itemType === "commentary",
+    );
     this.#hooks.emit({
       type: "conversation-delta",
       agentId: pending.agentId,
@@ -88,6 +91,7 @@ export class DeltaBuffer {
       delta: pending.text,
       createdAt: pending.createdAt,
       revision: snapshot.revision,
+      ...(commentary ? { itemType: "commentary" as const } : {}),
     });
   }
 

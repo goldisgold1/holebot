@@ -399,9 +399,15 @@ export function decodeThreadItem(value: unknown): ThreadItem {
 
 /** Prefer the readable summary when a provider also includes raw reasoning content. */
 export function reasoningText(item: unknown): string {
-  const summary = getArray(item, "summary").filter(isString);
-  const content = getArray(item, "content").filter(isString);
-  return (summary.length > 0 ? summary : content).join("\n\n");
+  // HoleA.I: Pi (OpenRouter models) sends `{ type: "summary_text", text }` parts, not strings.
+  const texts = (key: string) =>
+    getArray(item, key)
+      .map((part) => (isString(part) ? part : isRecord(part) && isString(part.text) ? part.text : null))
+      .filter(isString);
+  const summary = texts("summary");
+  const content = texts("content");
+  const joined = (summary.length > 0 ? summary : content).join("\n\n");
+  return joined || (isRecord(item) && isString(item.text) ? item.text : "");
 }
 
 function decodeThreadContent(value: unknown): Array<{ type: string; text?: string }> {
