@@ -1945,6 +1945,38 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     (operation) => this.#owned(operation),
   ).bind(this);
 
+  /**
+   * HoleA.I PC Bridge: one raw request on a `device-tools-v1` byte route. An upload sends `body` as
+   * raw bytes; a download answers the bytes of one file range.
+   */
+  readonly deviceFetch = Effect.fn("RemoteManager.deviceFetch")(
+    function* (
+      this: RemoteServerManager,
+      serverId: string,
+      path: string,
+      query: Record<string, string>,
+      body: Uint8Array | null,
+      timeoutMs: number,
+    ): Effect.fn.Return<{ status: number; bytes: Uint8Array; text: string }, RemoteWorkflowError, RemoteRequest> {
+      const server = yield* remoteDecode(() => this.#store.require(serverId));
+      const url = new URL(path, server.apiUrl);
+      for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+      const response = yield* this.#client.fetch(
+        server,
+        url,
+        body
+          ? { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: Buffer.from(body) }
+          : { method: "GET" },
+        false,
+        timeoutMs,
+      );
+      const bytes = new Uint8Array(yield* remoteCall(() => response.arrayBuffer()));
+      const isJson = (response.headers.get("content-type") ?? "").includes("json");
+      return { status: response.status, bytes, text: isJson ? Buffer.from(bytes).toString("utf8") : "" };
+    },
+    (operation) => this.#owned(operation),
+  ).bind(this);
+
   /** Sends a Grok Bot export to the host with `agent-import-v1` and answers its preview. */
 
   readonly stageAgentImport = Effect.fn("RemoteManager.stageAgentImport")(

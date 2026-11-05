@@ -250,6 +250,7 @@ import {
   decodeMessagingOverviewReply,
   decodeTelegramOverviewReply,
 } from "./messaging-decoding";
+import { decodeMyPcState, decodeOptionalFolder } from "./my-pc-decoding";
 import { decodeProviderRuntimeSnapshot } from "./provider-runtime";
 import { decodeRoutineFlowCanvas, decodeRoutineFlowLink } from "./routine-flow-decoding";
 import {
@@ -778,6 +779,13 @@ const openbotApi: OpenBotDesktopApi = {
   }),
   macAutomation: bridgeGroup(IPC_ENDPOINTS.macAutomation, {
     request: decodeMacAutomationResults,
+  }),
+  myPc: bridgeGroup(IPC_ENDPOINTS.myPc, {
+    getState: decodeMyPcState,
+    update: decodeMyPcState,
+    setPaused: decodeMyPcState,
+    chooseFolder: decodeOptionalFolder,
+    openActivityLog: decodeVoid,
   }),
   backgroundProcesses: bridgeGroup(IPC_ENDPOINTS.backgroundProcesses, {
     list: decodeBackgroundProcesses,

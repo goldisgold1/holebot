@@ -51,6 +51,7 @@ import { TEAM_CONTEXT_USAGE_CAPABILITY } from "./context-usage-v1";
 import { CONVERSATION_FILE_SEARCH_CAPABILITY } from "./conversation-file-search-v1";
 import { CUSTOM_AGENTS_CAPABILITY } from "./custom-agents-v1";
 import { CUSTOM_PROVIDER_HARNESS_CAPABILITY } from "./custom-provider-harness-v1";
+import { DEVICE_TOOLS_CAPABILITY } from "./device-tools-v1";
 import { DISCORD_ACCESS_CAPABILITY } from "./discord-access-v1";
 import { EVENTS_CAPABILITY } from "./events-v1";
 import { FOCUS_USE_CAPABILITY } from "./focus-use-v1";
@@ -185,6 +186,7 @@ export {
   CONVERSATION_FILE_SEARCH_CAPABILITY,
   CUSTOM_AGENTS_CAPABILITY,
   CUSTOM_PROVIDER_HARNESS_CAPABILITY,
+  DEVICE_TOOLS_CAPABILITY,
   DISCORD_ACCESS_CAPABILITY,
   EVENTS_CAPABILITY,
   FOCUS_USE_CAPABILITY,
@@ -380,6 +382,7 @@ export const TEAM_CURRENT_CAPABILITIES = [
   CHANNEL_TASK_CANCEL_CAPABILITY,
   WORKFLOWS_GITHUB_CAPABILITY,
   AGENT_QUOTA_SHARES_CAPABILITY,
+  DEVICE_TOOLS_CAPABILITY,
 ] as const;
 
 export type TeamCurrentCapability = (typeof TEAM_CURRENT_CAPABILITIES)[number];
@@ -524,7 +527,8 @@ export const TEAM_BOOTSTRAP_CAPABILITIES = TEAM_CURRENT_CAPABILITIES.filter(
     capability !== CUSTOM_AGENTS_CAPABILITY &&
     capability !== CHANNEL_TASK_CANCEL_CAPABILITY &&
     capability !== WORKFLOWS_GITHUB_CAPABILITY &&
-    capability !== AGENT_QUOTA_SHARES_CAPABILITY,
+    capability !== AGENT_QUOTA_SHARES_CAPABILITY &&
+    capability !== DEVICE_TOOLS_CAPABILITY,
 );
 /**
  * The capabilities that only a protocol 9 peer sends and gets. Protocols 7 and 8 read at most 128
@@ -545,6 +549,7 @@ export const TEAM_PROTOCOL_V9_ONLY_CAPABILITIES: ReadonlySet<string> = new Set<T
   CHANNEL_TASK_CANCEL_CAPABILITY,
   WORKFLOWS_GITHUB_CAPABILITY,
   AGENT_QUOTA_SHARES_CAPABILITY,
+  DEVICE_TOOLS_CAPABILITY,
 ]);
 // A v8 host reads at most 128 capabilities, so a client sends the protocol 9 ones only after it
 // negotiates protocol 9.
@@ -648,6 +653,7 @@ export function legacyTeamCapabilities(capabilities: readonly string[]): string[
       capability !== CUSTOM_AGENTS_CAPABILITY &&
       capability !== CHANNEL_TASK_CANCEL_CAPABILITY &&
       capability !== WORKFLOWS_GITHUB_CAPABILITY &&
-      capability !== AGENT_QUOTA_SHARES_CAPABILITY,
+      capability !== AGENT_QUOTA_SHARES_CAPABILITY &&
+      capability !== DEVICE_TOOLS_CAPABILITY,
   );
 }

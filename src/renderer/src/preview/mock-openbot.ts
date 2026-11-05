@@ -5,6 +5,7 @@ import type {
   HiddenAgentsSnapshot,
   McpSignInApp,
   McpSignInAppState,
+  MyPcSettings,
   ServerNotificationLevel,
 } from "@openbot/contracts/ipc";
 import {
@@ -1231,6 +1232,38 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     macAutomation: {
       request: async (targets) => targets.map((target) => ({ target, status: "granted" })),
     },
+    myPc: (() => {
+      const readFolders: string[] = [];
+      const agents: MyPcSettings["agents"] = {};
+      const state = {
+        settings: {
+          enabled: false,
+          deviceId: "mock-device",
+          name: "Mock PC (HoleBot)",
+          dropFolder: "C:UsersMockDownloadsHoleBot",
+          readFolders,
+          agents,
+        },
+        paused: false,
+        locked: false,
+        computerAvailable: false,
+        servers: [],
+        activity: [],
+      };
+      return {
+        getState: async () => clone(state),
+        update: async (update: Partial<typeof state.settings>) => {
+          Object.assign(state.settings, update);
+          return clone(state);
+        },
+        setPaused: async (paused: boolean) => {
+          state.paused = paused;
+          return clone(state);
+        },
+        chooseFolder: async () => null,
+        openActivityLog: async () => undefined,
+      };
+    })(),
     backgroundProcesses: {
       list: async () => clone(backgroundProcesses),
       stop: async (id) => {

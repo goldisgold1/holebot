@@ -69,6 +69,8 @@ import type { ChatVisualPreviewHost } from "./chat-visual-preview";
 import type { ConversationRuntime } from "./conversation-runtime";
 import { handleDataTool } from "./data-tools";
 import { responseAttachmentMessageId, visualReplyFileName, visualReplyMessageId } from "./delivery-content";
+import { deviceBridge } from "./device-bridge";
+import { isDeviceTool, runDeviceTool } from "./device-tools";
 import type { DrainScheduler } from "./drain-scheduler";
 import { HistoryTools } from "./history-tools";
 import type { HostedSiteCoordinator } from "./hosted-site-coordinator";
@@ -515,6 +517,11 @@ export class OpenBotToolRouter {
             }
             if (toolRequest.params.tool === "capture_screen" || toolRequest.params.tool === "list_capture_sources") {
               const result = yield* this.#screenCaptureTool(client, toolRequest, toolRequest.params);
+              if (!toolRequest.signal?.aborted && client.running) client.respond(toolRequest.id, result);
+              return;
+            }
+            if (isDeviceTool(toolRequest.params.tool)) {
+              const result = yield* this.#deviceTool(toolRequest, toolRequest.params);
               if (!toolRequest.signal?.aborted && client.running) client.respond(toolRequest.id, result);
               return;
             }
@@ -1220,6 +1227,36 @@ export class OpenBotToolRouter {
         ),
         Effect.catchTag("ChatVisualPreviewFailed", (failure) => Effect.succeed(openBotToolFailure(failure.reason))),
       );
+  });
+
+  /** HoleA.I PC Bridge: a `pc_*` tool runs on the owner's desktop that lends this agent its PC. */
+  readonly #deviceTool = Effect.fn("OpenBotToolRouter.deviceTool")(function* (
+    this: OpenBotToolRouter,
+    request: AppServerRequest,
+    params: DynamicToolCallParams,
+  ) {
+    const agentId = this.#conversation.agentForThread(params.threadId);
+    if (!agentId || !isDeviceTool(params.tool)) return openBotToolFailure(sourceText("error.agent.toolRequestInvalid"));
+    const known = yield* Effect.try(() => this.#conversation.requireKnownAgent(agentId)).pipe(
+      Effect.catch(() => Effect.succeed(null)),
+    );
+    if (!known) return openBotToolFailure(sourceText("error.agent.toolRequestInvalid"));
+    const tool = params.tool;
+    return yield* Effect.tryPromise({
+      try: (signal) =>
+        runDeviceTool(
+          deviceBridge,
+          { agentId, agentName: known.name, workspacePath: known.workspacePath },
+          tool,
+          params.arguments,
+          request.signal ? AbortSignal.any([signal, request.signal]) : signal,
+        ),
+      catch: (cause) => cause,
+    }).pipe(
+      Effect.catch((cause) =>
+        Effect.succeed(openBotToolFailure(cause instanceof Error ? cause.message : "The PC tool failed.")),
+      ),
+    );
   });
 
   /**

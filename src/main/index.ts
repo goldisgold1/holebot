@@ -22,6 +22,7 @@ import {
   Notification,
   nativeImage,
   net,
+  type OpenDialogOptions,
   powerMonitor,
   powerSaveBlocker,
   protocol,
@@ -85,6 +86,7 @@ import { marketplaceLinkIpcHandlers } from "./ipc/marketplace-link-handlers";
 import { mcpServerIpcHandlers } from "./ipc/mcp-server-handlers";
 import { memoryIpcHandlers } from "./ipc/memory-handlers";
 import { messagingIpcHandlers } from "./ipc/messaging-handlers";
+import { myPcIpcHandlers } from "./ipc/my-pc-handlers";
 import { notificationIpcHandlers } from "./ipc/notification-handlers";
 import { onePasswordConnectorIpcHandlers } from "./ipc/onepassword-connector-handlers";
 import { pluginIpcHandlers } from "./ipc/plugin-handlers";
@@ -655,6 +657,7 @@ function registerIpcHandlers({
   voiceServer,
   dynamicIsland,
   cuaDriver,
+  myPc,
   computerUsePermissionHelp,
   storageUsage,
   machineAlerts,
@@ -717,6 +720,19 @@ function registerIpcHandlers({
     }),
     ...macAutomationIpcHandlers({ platform: process.platform }),
     ...backgroundProcessIpcHandlers({ platform: process.platform, agents: () => service.listAgents() }),
+    ...myPcIpcHandlers({
+      myPc,
+      remoteServers,
+      getMainWindow: getDialogParent,
+      chooseFolder: async (parent) => {
+        const options: OpenDialogOptions = { properties: ["openDirectory", "createDirectory"] };
+        const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options);
+        return result.canceled ? null : (result.filePaths[0] ?? null);
+      },
+      openActivityLog: async () => {
+        await shell.openPath(join(app.getPath("userData"), "my-pc-activity.json"));
+      },
+    }),
     ...providerIpcHandlers({ service, providerRuntimes, credentials: providerCredentials, openLink }),
     ...voiceIpcHandlers({ voice, speech, server: voiceServer, service }),
     ...accountIpcHandlers({ centralAuth, host }),

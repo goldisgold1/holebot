@@ -227,3 +227,51 @@ export async function sendFile(
   else response.end();
   return "handled";
 }
+
+/**
+ * HoleA.I PC Bridge: streams one range of a file, `length` bytes from `offset`, as a file response.
+ * The desktop asks for the ranges in turn, so a broken transfer resumes at the range it lacks.
+ * `X-File-Size` carries the whole size; a range past the end is empty.
+ */
+export async function sendFileRange(
+  response: ServerResponse,
+  path: string,
+  name: string,
+  offset: number,
+  length: number,
+): Promise<"handled"> {
+  const file = await open(path, "r");
+  let size: number;
+  try {
+    const metadata = await file.stat();
+    if (!metadata.isFile()) throw new Error("The requested path is not a file.");
+    size = metadata.size;
+  } catch (error) {
+    await file.close();
+    throw error;
+  }
+  const start = Math.min(offset, size);
+  const end = Math.min(size, start + length);
+  response.writeHead(200, {
+    "Content-Type": "application/octet-stream",
+    "Content-Length": String(end - start),
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+    "X-File-Size": String(size),
+    "X-Content-Type-Options": "nosniff",
+  });
+  if (end === start) {
+    await file.close();
+    response.end();
+    return "handled";
+  }
+  const stream = file.createReadStream({ start, end: end - 1 });
+  try {
+    await pipeline(stream, response, { end: false });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ERR_STREAM_PREMATURE_CLOSE") return "handled";
+    throw error;
+  }
+  if (stream.bytesRead !== end - start) response.destroy();
+  else response.end();
+  return "handled";
+}

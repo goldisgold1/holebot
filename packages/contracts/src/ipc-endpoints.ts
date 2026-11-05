@@ -11,6 +11,7 @@ import type {
   SetAgentSessionSettingInput,
 } from "./ipc-agent-session-settings";
 import type { ChannelMute, SetChannelMutedInput } from "./ipc-chat-channels";
+import type { MyPcState, MyPcUpdate } from "./ipc-my-pc";
 import type { ReelFactoriesViewBounds, ReelFactoryLive } from "./reel-factories";
 import type { TrayRosterAgent } from "./tray-roster";
 // The one channel list. Each endpoint holds its wire value, the group it belongs to, and whether it
@@ -935,6 +936,14 @@ export const IPC_ENDPOINTS = {
   backgroundProcesses: {
     list: request<undefined, BackgroundProcess[] | null>()("background-processes:list"),
     stop: request<string, void>()("background-processes:stop"),
+  },
+  // HoleA.I PC Bridge: what this desktop lends to agents on the servers it owns or administers.
+  myPc: {
+    getState: request<undefined, MyPcState>()("my-pc:get-state"),
+    update: request<MyPcUpdate, MyPcState>()("my-pc:update"),
+    setPaused: request<boolean, MyPcState>()("my-pc:set-paused"),
+    chooseFolder: request<undefined, string | null>()("my-pc:choose-folder"),
+    openActivityLog: request<undefined, void>()("my-pc:open-activity-log"),
   },
   skills: {
     localList: request<undefined, MarketplaceSkillDetail[]>()("skills:local-list"),
@@ -1925,6 +1934,7 @@ export const IPC_GROUP_PATHS = {
   computerUse: "computerUse",
   macAutomation: "macAutomation",
   backgroundProcesses: "backgroundProcesses",
+  myPc: "myPc",
   skills: "skills",
   customProviders: "customProviders",
   providerDetection: "providerDetection",

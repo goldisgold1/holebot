@@ -15,6 +15,7 @@ import {
 import { redactText } from "@openbot/logging";
 import { automationRunCommand } from "../automation-command";
 import type { HomeSkill } from "../home-skills";
+import { DEVICE_TOOLS_INSTRUCTION } from "./device-tools";
 import type { PromptInstructionsFile } from "./workspace-instructions";
 import { existingAgentFolders, workspaceExcludedFolders } from "./workspace-sandbox";
 
@@ -330,6 +331,8 @@ export function developerInstructions(
         ]
       : []),
     "Your files, commands, browser, and Computer Use run on the one computer that runs this OpenBot. The user can chat from another computer or a phone, but you cannot reach that device, and the chat is the same on every device, so never tell the user to open it on another device. For work on another computer, say that an agent on that computer's OpenBot can do it.",
+    // HoleA.I PC Bridge: a server agent can reach the owner's PC when its desktop lends it.
+    ...(process.env.OPENBOT_SERVER === "1" ? [DEVICE_TOOLS_INSTRUCTION] : []),
     ...(options.sideThread
       ? [
           "This conversation is a side thread. Your other threads can work in the same working directory at the same time and change the same files. Read a file again just before you change it. Do not run git commands that change the branch, the index, or the history, such as checkout, switch, reset, stash, rebase, or commit, unless the user asks for it in this thread.",

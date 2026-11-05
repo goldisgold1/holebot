@@ -18,6 +18,7 @@ import { BROWSER_PROFILES_ROUTES } from "@openbot/contracts/team-protocol/browse
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CUSTOM_AGENTS_ROUTES } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import { CUSTOM_PROVIDER_HARNESS_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-harness-v1";
+import { DEVICE_TOOLS_ROUTES } from "@openbot/contracts/team-protocol/device-tools-v1";
 import { DISCORD_ACCESS_ROUTES } from "@openbot/contracts/team-protocol/discord-access-v1";
 import { FOCUS_USE_ROUTES } from "@openbot/contracts/team-protocol/focus-use-v1";
 import { HOST_MEMBER_UPDATE_ROUTES } from "@openbot/contracts/team-protocol/host-member-update-v1";
@@ -77,6 +78,9 @@ const PASSIVE_ROUTES: ReadonlySet<string> = new Set([
   STORAGE_ROUTES.usage,
   STORAGE_DISK_ROUTES.disk,
   MACHINE_RESOURCES_ROUTES.metrics,
+  DEVICE_TOOLS_ROUTES.poll,
+  DEVICE_TOOLS_ROUTES.result,
+  DEVICE_TOOLS_ROUTES.upload,
   MACHINE_RESOURCES_ROUTES.alerts,
   AGENT_ADMIN_ROUTES.settings,
   AGENT_HOST_SETTINGS_ROUTES.settings,

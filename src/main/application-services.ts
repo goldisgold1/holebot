@@ -189,6 +189,7 @@ import {
   readDevelopmentClientTransport,
   startDevelopmentRemoteRole,
 } from "./development-remote-bootstrap";
+import { DeviceBridgeWorker } from "./device-bridge-worker";
 import { performDynamicIslandCriticalAction } from "./dynamic-island-actions";
 import { DynamicIslandFailed, DynamicIslandWindowController, toDynamicIslandFailed } from "./dynamic-island-window";
 import {
@@ -651,6 +652,8 @@ export interface ApplicationServices {
   voiceServer: VoiceServerService;
   dynamicIsland: DynamicIslandWindowController;
   cuaDriver: CuaDriverRuntime;
+  /** HoleA.I PC Bridge: lends this PC to agents on the servers this member runs. */
+  myPc: DeviceBridgeWorker;
   computerUseHighlight: ComputerUseHighlightController;
   computerUsePermissionHelp: ComputerUsePermissionHelpWindowController;
   analytics: HostAnalytics;
@@ -2898,6 +2901,42 @@ export async function createApplicationServices({
   await runCauseEffect(remoteServers.initialize());
   performance.mark("openbot:services.remote-servers");
   criticalActionTargets = { agents: service, host, remoteServers };
+  // HoleA.I PC Bridge ("My PC"): off until the owner turns it on in Settings, Computer Use.
+  const myPcCapturer = new ScreenCapturer({
+    platform: process.platform,
+    screenAccess: () => systemPreferences.getMediaAccessStatus("screen"),
+    displays: () => screen.getAllDisplays(),
+    primaryDisplayId: () => screen.getPrimaryDisplay().id,
+    getSources: (options) => desktopCapturer.getSources(options),
+  });
+  const myPc = new DeviceBridgeWorker({
+    remotes: remoteServers,
+    driver: { mcpServerConfig: () => (cuaDriver.mcpServerForProviders() ? cuaDriver.mcpServerConfig() : null) },
+    userDataPath: app.getPath("userData"),
+    downloadsPath: app.getPath("downloads"),
+    homePath: app.getPath("home"),
+    platform: process.platform,
+    screenshot: async () => {
+      const image = await Effect.runPromise(myPcCapturer.capture({ target: "screen" }));
+      return { png: image.png, width: image.width, height: image.height };
+    },
+    openPath: (path) => shell.openPath(path),
+    idleSeconds: () => powerMonitor.getSystemIdleTime(),
+    notifyActive: (agentName, serverName) => {
+      if (!Notification.isSupported()) return;
+      const notice = new Notification({
+        title: `${agentName} is using your PC`,
+        body: `From ${serverName}. Click to stop all agents on this PC.`,
+      });
+      notice.on("click", () => myPc.setPaused(true));
+      notice.show();
+    },
+    onChanged: () => {},
+  });
+  powerMonitor.on("lock-screen", () => myPc.setLocked(true));
+  powerMonitor.on("unlock-screen", () => myPc.setLocked(false));
+  void myPc.start().catch(() => undefined);
+  teardown.push(TEARDOWN_ORDER.remoteServers, "My PC", async () => myPc.stop());
   // After `remoteServers.initialize()`. The client half polls for the host's connection file and
   // throws when it never appears, before any window is shown - see the module it lives in. It reads
   // the joined servers to choose between WebRTC and HTTP, so it waits for the account's host list.
@@ -3400,6 +3439,7 @@ export async function createApplicationServices({
     voiceServer,
     dynamicIsland,
     cuaDriver,
+    myPc,
     computerUseHighlight,
     computerUsePermissionHelp,
     analytics,
