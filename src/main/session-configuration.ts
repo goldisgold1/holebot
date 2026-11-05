@@ -15,7 +15,7 @@ import { extname, isAbsolute, relative, resolve } from "node:path";
 import { CHAT_VISUAL_PAGE_LIMIT, isChatVisualMimeType } from "@openbot/contracts/chat-visual";
 import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
-import { app, session } from "electron";
+import { app, net, session } from "electron";
 import type { AgentService } from "../backend/agent-service";
 import { runCauseEffect } from "../backend/effect-boundary";
 import type { MailboxStore } from "../backend/mailbox-store";
@@ -101,6 +101,29 @@ export function configureAttachmentProtocol({ mailbox, agents, remoteServers }: 
       const serverId = decodeURIComponent(url.hostname);
       const attachmentId = decodeURIComponent(url.pathname.split("/").filter(Boolean)[0] ?? "");
       if (!serverId || !attachmentId) return new Response("Not found", { status: 404 });
+      // HoleA.I: straight from the host's HTTPS address when it has one: an image preview instead of the
+      // original, and a video that streams with Range instead of downloading whole first.
+      const link = await runCauseEffect(remoteServers.attachmentLink(attachmentId, serverId)).catch(() => null);
+      if (link) {
+        const range = request.headers.get("Range");
+        const direct = await net.fetch(link.previewUrl, range ? { headers: { Range: range } } : {}).catch(() => null);
+        if (direct && (direct.status === 200 || direct.status === 206)) {
+          const headers = new Headers({
+            "Content-Type": direct.headers.get("content-type") ?? "application/octet-stream",
+            "Cache-Control": "no-store",
+            ...attachmentCorsHeaders(request.headers.get("Origin")),
+            ...attachmentDocumentHeaders(direct.headers.get("content-type") ?? ""),
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
+            "Accept-Ranges": "bytes",
+          });
+          for (const name of ["content-length", "content-range"]) {
+            const value = direct.headers.get(name);
+            if (value) headers.set(name, value);
+          }
+          return new Response(direct.body, { status: direct.status, headers });
+        }
+      }
       const attachment = await runCauseEffect(remoteServers.downloadAttachment(attachmentId, serverId, true));
       return new Response(Buffer.from(attachment.bytes), {
         headers: {

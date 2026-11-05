@@ -24,6 +24,7 @@ import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { sourceText } from "@openbot/i18n/source";
 import { Deferred, Effect } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
+import { publicMediaLink } from "../public-media";
 import { remoteCall } from "../remote-service-effects";
 import type { TeamApiAgents, TeamApiMailbox } from "./dependencies";
 import { HttpError } from "./http-error";
@@ -110,6 +111,14 @@ export async function routeFiles(
     );
     if (!attachment) throw new Error("The attachment was not prepared.");
     return json(201, attachment);
+  }
+  // HoleA.I: a signed HTTPS link to the file and its preview, so a device loads media straight from
+  // this host's web address instead of through the WebRTC file channel. 404 when the host has none.
+  const linkMatch = url.pathname.match(/^\/v1\/attachments\/([^/]+)\/link$/);
+  if (linkMatch && method === "GET") {
+    const link = await publicMediaLink(mailbox, pathIdentifier(linkMatch[1], "attachmentId"));
+    if (!link) throw new HttpError(404, sourceText("error.team.attachmentNotFound"));
+    return json(200, link);
   }
   const attachmentMatch = url.pathname.match(/^\/v1\/attachments\/([^/]+)$/);
   if (attachmentMatch) {

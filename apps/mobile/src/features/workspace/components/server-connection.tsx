@@ -21,7 +21,8 @@ import { RemoteTeamTransport, type RemoteTeamTransportRef } from "./remote-team-
  * stops its connection work in the background on iOS and Android, so the connection must come back
  * on each return. Most returns are online again in this time, and the app looks as the user left it.
  */
-const QUIET_RESUME_MS = 5_000;
+// HoleA.I: 20 s, so a return after Android froze the app reconnects without the offline banner.
+const QUIET_RESUME_MS = 20_000;
 
 /** A failed attempt or a stop ends the quiet return: the user then sees the reconnect status. */
 function endsQuietResume(status: RemoteRecoveryStatus): boolean {

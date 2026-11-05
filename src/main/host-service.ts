@@ -53,6 +53,7 @@ import { type AgentNotificationLevelStore, OWNER_NOTIFICATION_KEY } from "./agen
 import { BrowserViewGateway } from "./browser-view-gateway";
 import type { RemoteHostTicketHome, VerifiedRemoteSessionTicket } from "./central-auth-manager";
 import { LiveActivityPushService, LiveActivitySendFailure } from "./live-activity-push";
+import { startPublicMedia } from "./public-media";
 import type { PushNotificationStore } from "./push-notification-store";
 import {
   type NotificationRelayRequest,
@@ -400,6 +401,8 @@ export class HostService extends EventEmitter<HostEvents> {
             logger,
           })
         : undefined;
+    // HoleA.I: chat media over HTTPS when this host has a public address (see public-media.ts).
+    startPublicMedia(options.mailbox);
     this.#api = new TeamApiServer({
       appVersion: options.appVersion,
       store: options.store,

@@ -10,7 +10,15 @@
 	@internal path /__scheduled* /cdn-cgi/*
 	respond @internal 404
 	# The phone app built for the web (deploy/vps/build-mobile-web.sh), at /m on the site.
+	# 2026-11-04 Vincent: the old web UI (/app) is retired; the site opens the new phone UI at /m/.
+	# Links with a query (invites, sign-in returns) still reach the old handler so they keep working.
+	@oldui {
+		path / /app /app/ /app/*
+		expression {http.request.uri.query} == ""
+	}
+	redir @oldui /m/ 302
 	redir /m /m/
+	redir /m. /m/
 	# Temporary: the /m page reports its console here while the phone build is debugged.
 	handle /m/__log {
 		respond 204
@@ -24,8 +32,20 @@
 		header @page Cache-Control "no-cache"
 		@bundle path /m/_expo/*
 		header @bundle Cache-Control "public, max-age=31536000, immutable"
-		try_files {path} {path}.html /m/index.html
+		# A missing bundle must 404, never fall back to the page (Safari then runs HTML as JS: black screen).
+		@spa not path /m/_expo/*
+		handle @spa {
+			try_files {path} {path}.html /m/index.html
+		}
 		file_server
+	}
+	# Chat images and videos: signed links from the agents host (src/main/public-media.ts), previews + Range.
+	handle /media/* {
+		reverse_proxy agents:8811
+	}
+	# Google connector consent flow only (/mcp is NOT exposed; agents reach it on the docker network).
+	handle /gconnect/* {
+		reverse_proxy gconnector:8800
 	}
 	# hole.fm bot wakes, signed and passed to OpenBot webhook routines.
 	handle /hook/* {

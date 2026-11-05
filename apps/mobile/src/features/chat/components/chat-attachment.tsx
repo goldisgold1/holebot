@@ -27,7 +27,7 @@ import { UPLOAD_BLUR_RADIUS, UPLOAD_SETTLE_MS, UploadProgressCircle, useUploadRe
 import { useAttachmentPreview } from "./use-attachment-preview";
 import { useHistoryShown } from "./use-history-shown";
 import { useListSettled } from "./use-list-settled";
-import { useMediaFile } from "./use-media-file";
+import { useAttachmentLink, useMediaFile } from "./use-media-file";
 
 // The width reserved while the shape is still unknown: a portrait phone photo.
 const UNKNOWN_RATIO = 3 / 4;
@@ -63,10 +63,12 @@ export interface AttachmentTint {
 export function ChatAttachmentView(props: ChatAttachmentProps) {
   const { attachment } = props;
   // Media plays once it is on the host. While it uploads, the file card shows the progress.
-  const playable =
-    props.upload === undefined &&
-    attachment.size <= MOBILE_ATTACHMENT_BYTES &&
-    !attachment.id.startsWith("mobile-draft-attachment-");
+  const onHost = props.upload === undefined && !attachment.id.startsWith("mobile-draft-attachment-");
+  // HoleA.I: a video above the transfer limit still plays when the host streams it over HTTPS.
+  const bigVideo =
+    onHost && attachment.size > MOBILE_ATTACHMENT_BYTES && playableMediaKind(attachment.mimeType) === "video";
+  const link = useAttachmentLink(props.serverId, attachment.id, Boolean(chatVideo) && bigVideo);
+  const playable = onHost && (attachment.size <= MOBILE_ATTACHMENT_BYTES || (bigVideo && Boolean(link.data)));
   const media = playable ? playableMediaKind(attachment.mimeType) : null;
   if (chatVideo && media === "video") return <chatVideo.ChatVideoAttachment {...props} />;
   if (chatAudio && media === "audio") return <chatAudio.ChatAudioAttachment {...props} />;

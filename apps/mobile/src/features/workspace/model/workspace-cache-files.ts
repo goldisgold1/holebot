@@ -61,7 +61,7 @@ export interface WorkspaceCacheFiles {
 }
 
 export function createWorkspaceCacheFiles(apiUrl: string, userId: string): WorkspaceCacheFiles {
-  const folder = new Directory(Paths.cache, ROOT, accountFolderName(apiUrl, userId));
+  const folder = new Directory(Paths.document, ROOT, accountFolderName(apiUrl, userId));
   const chats = new Directory(folder, "chats");
   const pending = new Map<string, () => string | null>();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -143,7 +143,7 @@ export function createWorkspaceCacheFiles(apiUrl: string, userId: string): Works
 /** Deletes the saved workspaces of every account, as after a sign-out. */
 export function deleteWorkspaceCaches(): void {
   try {
-    const root = new Directory(Paths.cache, ROOT);
+    const root = new Directory(Paths.document, ROOT);
     if (root.exists) root.delete();
   } catch {
     // Nothing is saved, or the system clears the cache folder itself.

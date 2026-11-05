@@ -17,7 +17,7 @@ import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
 import { createImageDimensionCache } from "../model/image-dimension-cache";
 import { type ImageDimensions, imageDimensions } from "../model/image-dimensions";
-import { mediaFile } from "./use-media-file";
+import { mediaFile, useAttachmentLink } from "./use-media-file";
 
 // Sizes outlive the downloaded file and the launch. A chat that scrolls an image back into view,
 // or opens again, then reserves its real shape at once instead of a guess.
@@ -130,6 +130,19 @@ export function useAttachmentFile(serverId: string, attachment: AttachmentSummar
     attachment.previewUrl?.startsWith("data:image/") || (pending && attachment.previewUrl?.startsWith("file://"))
       ? attachment.previewUrl
       : null;
+  // HoleA.I: an image the host serves over HTTPS shows its small preview straight from there.
+  const keptCheck = preview && !local && !pending;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the kept file is checked once per file.
+  const kept = useMemo(
+    () => (keptCheck ? keptImageFile(serverId, attachment) : null),
+    [keptCheck, serverId, attachment.id],
+  );
+  const link = useAttachmentLink(
+    serverId,
+    attachment.id,
+    preview && !local && !pending && !kept && attachment.mimeType.startsWith("image/"),
+  );
+  const linked = link.data ?? null;
   const query = useQuery({
     queryKey: queryKeys.chatAttachment(serverId, attachment.id),
     queryFn: async (): Promise<RemoteFileUpload & { localUri?: string; fileUri?: string }> => {
@@ -142,22 +155,27 @@ export function useAttachmentFile(serverId: string, attachment: AttachmentSummar
         fileUri: data.mimeType.startsWith("image/") ? keepImageFile(serverId, attachment, data) : undefined,
       };
     },
-    enabled: preview && !local && !pending,
+    enabled: preview && !local && !pending && (Boolean(kept) || link.isFetched) && !linked,
     retry: false,
     staleTime: Infinity,
     gcTime: 5 * 60 * 1000,
   });
   const data = query.data;
   const dimensions = useMemo(() => {
+    if (linked?.width && linked.height && !dimensionCache.get(attachment.id))
+      rememberImageDimensions(attachment.id, { width: linked.width, height: linked.height });
     const known = dimensionCache.get(attachment.id);
     if (known || !data?.mimeType.startsWith("image/")) return known ?? null;
     const read = imageDimensions(data.base64);
     if (read) rememberImageDimensions(attachment.id, read);
     return read;
-  }, [attachment.id, data]);
+  }, [attachment.id, data, linked]);
   const localUri = local ?? query.data?.localUri;
   const uri =
-    localUri ?? query.data?.fileUri ?? (query.data ? `data:${query.data.mimeType};base64,${query.data.base64}` : null);
+    localUri ??
+    linked?.previewUrl ??
+    query.data?.fileUri ??
+    (query.data ? `data:${query.data.mimeType};base64,${query.data.base64}` : null);
   async function share() {
     setSharing(true);
     let file: File | null = null;

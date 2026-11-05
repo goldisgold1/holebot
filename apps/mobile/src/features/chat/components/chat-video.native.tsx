@@ -13,7 +13,7 @@ import { haptics } from "@/shared/lib/haptics";
 import { type MobileText, useText } from "@/shared/lib/text";
 import { attachmentFrame, FILL, FRAME_RADIUS, MAX_FRAME_WIDTH } from "../model/attachment-frame";
 import { useListSettled } from "./use-list-settled";
-import { useMediaFile } from "./use-media-file";
+import { localMediaUri, useMediaSource } from "./use-media-file";
 import { VideoViewer } from "./video-viewer";
 
 // The width reserved while the shape is still unknown: a screen recording from a desktop.
@@ -138,7 +138,7 @@ export function ChatVideoAttachment({
   const muted = useThemeColor("muted");
   const { width } = useWindowDimensions();
   const settled = useListSettled();
-  const query = useMediaFile(serverId, attachment, settled);
+  const query = useMediaSource(serverId, attachment, settled);
   const uri = query.data ?? null;
   const { poster, missing } = useVideoPoster(`${serverId}:${attachment.id}`, settled ? uri : null);
   const [posterLoaded, setPosterLoaded] = useState(false);
@@ -154,7 +154,8 @@ export function ChatVideoAttachment({
     await runFileAction(
       async () => {
         if (!(await Sharing.isAvailableAsync())) throw new Error(t("mobile.chat.attachment.sharingUnavailable"));
-        await Sharing.shareAsync(uri, { mimeType: attachment.mimeType, dialogTitle: attachment.name });
+        const local = await localMediaUri(serverId, attachment, uri);
+        await Sharing.shareAsync(local, { mimeType: attachment.mimeType, dialogTitle: attachment.name });
       },
       t("mobile.chat.attachment.openFailed"),
       text,
@@ -171,7 +172,7 @@ export function ChatVideoAttachment({
         if (!MediaLibrary) throw new Error(t("mobile.chat.attachment.photosNeedUpdate"));
         if (!(await MediaLibrary.requestPermissionsAsync(true, ["video"])).granted)
           throw new Error(t("mobile.chat.video.photosPermission"));
-        await MediaLibrary.Asset.create(uri);
+        await MediaLibrary.Asset.create(await localMediaUri(serverId, attachment, uri));
       },
       t("mobile.chat.video.saveFailed"),
       text,

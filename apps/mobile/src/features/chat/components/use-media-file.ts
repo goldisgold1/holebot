@@ -71,3 +71,37 @@ export function useMediaFile(serverId: string, attachment: AttachmentSummary, en
     gcTime: 5 * 60 * 1000,
   });
 }
+
+/** HoleA.I: the host's HTTPS links for one file, asked once an hour. Null when it has none. */
+export function useAttachmentLink(serverId: string, attachmentId: string, enabled: boolean) {
+  const { attachmentLink } = useMobileWorkspaceActions();
+  return useQuery({
+    enabled,
+    queryKey: ["chat-attachment-link", serverId, attachmentId],
+    queryFn: () => attachmentLink(serverId, attachmentId),
+    retry: false,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 6 * 60 * 60 * 1000,
+  });
+}
+
+/**
+ * HoleA.I: a video or sound to play: the host's HTTPS address when it has one, which streams and
+ * seeks at once, and otherwise the downloaded file.
+ */
+export function useMediaSource(serverId: string, attachment: AttachmentSummary, enabled: boolean) {
+  const link = useAttachmentLink(serverId, attachment.id, enabled);
+  const file = useMediaFile(serverId, attachment, enabled && link.isFetched && !link.data);
+  const url = link.data?.url;
+  return url ? { ...file, data: url, error: null, isFetching: false } : file;
+}
+
+/** HoleA.I: a file the share sheet or photo library can take: a streamed address is downloaded first. */
+export async function localMediaUri(serverId: string, attachment: AttachmentSummary, uri: string): Promise<string> {
+  if (!/^https?:/u.test(uri)) return uri;
+  const file = mediaFile(serverId, attachment);
+  if (file.exists && file.size === attachment.size) return file.uri;
+  file.parentDirectory.create({ intermediates: true, idempotent: true });
+  if (file.exists) file.delete();
+  return (await File.downloadFileAsync(uri, file)).uri;
+}

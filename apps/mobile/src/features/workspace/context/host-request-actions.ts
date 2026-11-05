@@ -402,6 +402,7 @@ type HostRequestActions = Pick<
   | "changeQueue"
   | "setMessageReaction"
   | "downloadAttachment"
+  | "attachmentLink"
 >;
 
 /** A host that serves `agent-hidden-v1` owns the hidden agents of its members. */
@@ -1083,6 +1084,36 @@ export function createHostRequestActions({
     },
     setMessageReaction: async (agentId, serverId, messageId, emoji) => {
       await request("POST", TEAM_API_ROUTES.agent.reactions(agentId), ignoreResponse, { messageId, emoji }, serverId);
+    },
+    attachmentLink: async (serverId, attachmentId) => {
+      try {
+        return await request(
+          "GET",
+          `${TEAM_API_ROUTES.attachment(attachmentId)}/link`,
+          (value) => {
+            if (
+              !isDynamicRecord(value) ||
+              !isString(value.url) ||
+              !isString(value.previewUrl) ||
+              !value.url.startsWith("https://") ||
+              !value.previewUrl.startsWith("https://")
+            )
+              throw new Error("The host returned an invalid link.");
+            return {
+              url: value.url,
+              previewUrl: value.previewUrl,
+              ...(typeof value.width === "number" && typeof value.height === "number"
+                ? { width: value.width, height: value.height }
+                : {}),
+            };
+          },
+          undefined,
+          serverId,
+        );
+      } catch {
+        // An older host, or one without a public address: the file comes through the connection.
+        return null;
+      }
     },
     downloadAttachment: (serverId, attachmentId) => {
       const download = () =>

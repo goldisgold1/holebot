@@ -143,6 +143,10 @@ services:
     environment:
       OPENBOT_AUTH_API_URL: "https://${API_DOMAIN}"
       OPENBOT_REMOTE_SIGNAL_URL: "wss://${SIGNAL_DOMAIN}/v1/signal"
+      # HoleA.I: chat images and videos load over HTTPS from Caddy (/media/*) instead of the WebRTC file
+      # channel: image previews, video Range streaming, signed links (src/main/public-media.ts).
+      OPENBOT_PUBLIC_MEDIA_URL: "https://${SITE_DOMAIN}/media"
+      OPENBOT_PUBLIC_MEDIA_PORT: "8811"
     volumes:
       - agents-data:/data
       # The runtime directory (XDG_RUNTIME_DIR) holds the control socket; the wake bridge shares it for the Team room.

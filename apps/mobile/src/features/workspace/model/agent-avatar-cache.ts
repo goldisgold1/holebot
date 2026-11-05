@@ -12,14 +12,14 @@ const MAX_BYTES = 20 * 1024 * 1024;
 
 const segment = (value: string) => value.replace(/[^A-Za-z0-9._-]/gu, "_").replace(/^\.+/u, "_");
 const agentFolder = (serverId: string, agentId: string) =>
-  new Directory(Paths.cache, ROOT, segment(serverId), segment(agentId));
+  new Directory(Paths.document, ROOT, segment(serverId), segment(agentId));
 const version = (avatarUrl: string) => new URL(avatarUrl).searchParams.get("v");
 const filesIn = (folder: Directory): File[] =>
   folder.list().flatMap((entry) => (entry instanceof Directory ? filesIn(entry) : [entry]));
 
 /** The oldest photos go first when the photos use more than `MAX_BYTES`. */
 function evict() {
-  const files = filesIn(new Directory(Paths.cache, ROOT)).sort(
+  const files = filesIn(new Directory(Paths.document, ROOT)).sort(
     (a, b) => (a.modificationTime ?? 0) - (b.modificationTime ?? 0),
   );
   let total = files.reduce((sum, file) => sum + file.size, 0);
@@ -83,7 +83,7 @@ export async function agentAvatarDataUrl(uri: string): Promise<string> {
 /** Deletes the photos of a server that this account no longer has. */
 export function deleteServerAvatars(serverId: string): void {
   try {
-    const folder = new Directory(Paths.cache, ROOT, segment(serverId));
+    const folder = new Directory(Paths.document, ROOT, segment(serverId));
     if (folder.exists) folder.delete();
   } catch {
     // The size limit deletes them later.
@@ -93,7 +93,7 @@ export function deleteServerAvatars(serverId: string): void {
 /** Deletes the photos of all servers, such as on sign out. */
 export function deleteAgentAvatars(): void {
   try {
-    const root = new Directory(Paths.cache, ROOT);
+    const root = new Directory(Paths.document, ROOT);
     if (root.exists) root.delete();
   } catch {
     // The size limit deletes them later.

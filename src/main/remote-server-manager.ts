@@ -2129,6 +2129,48 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     (operation) => this.#owned(operation),
   ).bind(this);
 
+  // HoleA.I: the host's signed HTTPS links for one attachment (see public-media.ts on the host), kept
+  // until shortly before they expire. Null when the host has no public address.
+  readonly #mediaLinks = new Map<string, { url: string; previewUrl: string; expiresAt: number } | null>();
+  readonly attachmentLink = Effect.fn("RemoteManager.attachmentLink")(
+    function* (
+      this: RemoteServerManager,
+      attachmentId: string,
+      serverId = this.#store.activeServerId,
+    ): Effect.fn.Return<{ url: string; previewUrl: string } | null, RemoteWorkflowError, RemoteRequest> {
+      const server = yield* remoteDecode(() => this.#store.require(serverId));
+      const key = `${server.id}
+${attachmentId}`;
+      const known = this.#mediaLinks.get(key);
+      if (known === null) return null;
+      if (known && known.expiresAt - Date.now() > 3_600_000) return known;
+      const link = yield* this.#owned(
+        Effect.gen({ self: this }, function* () {
+          const response = yield* this.#client.fetch(
+            server,
+            new URL(`${TEAM_API_ROUTES.attachment(attachmentId)}/link`, server.apiUrl),
+          );
+          const value = yield* remoteCall((): Promise<unknown> => response.json());
+          if (
+            !isDynamicRecord(value) ||
+            typeof value.url !== "string" ||
+            typeof value.previewUrl !== "string" ||
+            typeof value.expiresAt !== "number" ||
+            !value.url.startsWith("https://") ||
+            !value.previewUrl.startsWith("https://")
+          )
+            return null;
+          return { url: value.url, previewUrl: value.previewUrl, expiresAt: value.expiresAt };
+        }),
+      ).pipe(Effect.catch(() => Effect.succeed(null)));
+      this.#mediaLinks.set(key, link);
+      // A host without links is asked again after ten minutes, in case it gains an address.
+      if (!link) setTimeout(() => this.#mediaLinks.delete(key), 600_000).unref?.();
+      return link;
+    },
+    (operation) => this.#owned(operation),
+  ).bind(this);
+
   readonly downloadSharedFile = Effect.fn("RemoteManager.downloadSharedFile")(
     function* (
       this: RemoteServerManager,

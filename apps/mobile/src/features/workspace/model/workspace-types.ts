@@ -827,6 +827,11 @@ export interface MobileWorkspaceContextValue {
     onProgress?: (fraction: number) => void,
   ) => Promise<DraftAttachment>;
   downloadAttachment: (serverId: string, attachmentId: string) => Promise<RemoteFileUpload>;
+  /**
+   * HoleA.I: the host's signed HTTPS links for one file, so media loads straight from its web address
+   * (an image preview, a video that streams). Null when the host has no public address.
+   */
+  attachmentLink: (serverId: string, attachmentId: string) => Promise<AttachmentLink | null>;
   discardAttachment: (agentId: string, attachmentId: string, serverId?: string) => Promise<void>;
   /**
    * True when a hide goes to the host (`agent-hidden-v1`, and the user is an owner or admin), so each
@@ -949,3 +954,11 @@ export type MobileWorkspaceState = Pick<MobileWorkspaceContextValue, MobileWorks
  * A command reads the latest workspace when it runs.
  */
 export type MobileWorkspaceActions = Omit<MobileWorkspaceContextValue, MobileWorkspaceStateKey>;
+
+/** HoleA.I: see `attachmentLink`. */
+export interface AttachmentLink {
+  url: string;
+  previewUrl: string;
+  width?: number;
+  height?: number;
+}
