@@ -21,7 +21,8 @@ export type QueueDeliveryStatus = (typeof QUEUE_DELIVERY_STATUSES)[number];
  */
 export const BUSY_MESSAGE_MODES = ["queue", "steer"] as const;
 export type BusyMessageMode = (typeof BUSY_MESSAGE_MODES)[number];
-export const DEFAULT_BUSY_MESSAGE_MODE: BusyMessageMode = "queue";
+// HoleA.I: a message sent to a working agent joins its current work at once, as in the Grok Bot app.
+export const DEFAULT_BUSY_MESSAGE_MODE: BusyMessageMode = "steer";
 
 export function isBusyMessageMode(value: unknown): value is BusyMessageMode {
   return isOneOf(BUSY_MESSAGE_MODES, value);

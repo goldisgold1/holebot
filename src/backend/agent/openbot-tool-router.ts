@@ -104,6 +104,7 @@ import {
   updateProfileToolSchema,
   widensAgentSettings,
 } from "./profile-tools";
+import { POST_UPDATE_TOOL, postProgressUpdate } from "./progress-update";
 import { apiKeyFormSpec, browserUserControlResult } from "./prompts";
 import { ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
 import type { RoutineScheduler } from "./routine-scheduler";
@@ -517,6 +518,21 @@ export class OpenBotToolRouter {
             }
             if (toolRequest.params.tool === "capture_screen" || toolRequest.params.tool === "list_capture_sources") {
               const result = yield* this.#screenCaptureTool(client, toolRequest, toolRequest.params);
+              if (!toolRequest.signal?.aborted && client.running) client.respond(toolRequest.id, result);
+              return;
+            }
+            if (toolRequest.params.tool === POST_UPDATE_TOOL) {
+              const params = toolRequest.params;
+              const agentId = this.#conversation.agentForThread(params.threadId);
+              const result = agentId
+                ? postProgressUpdate(this.#conversation, {
+                    agentId,
+                    threadId: this.#conversation.publicThreadId(agentId, params.threadId),
+                    turnId: params.turnId,
+                    callId: params.callId,
+                    arguments: params.arguments,
+                  })
+                : openBotToolFailure(sourceText("error.agent.toolRequestInvalid"));
               if (!toolRequest.signal?.aborted && client.running) client.respond(toolRequest.id, result);
               return;
             }

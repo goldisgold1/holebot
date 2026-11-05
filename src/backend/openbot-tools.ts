@@ -24,6 +24,7 @@ import {
   updateAgentsToolSchema,
   updateProfileToolSchema,
 } from "./agent/profile-tools";
+import { POST_UPDATE_TOOL_DEFINITION } from "./agent/progress-update";
 import { ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./agent/routine-quiet-runs";
 import { captureScreenToolShape } from "./agent/screen-capture";
 import {
@@ -299,6 +300,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   ...ROUTINE_FLOW_TOOL_DEFINITIONS,
   ...MCP_SERVER_TOOL_DEFINITIONS,
   ...DEVICE_TOOL_DEFINITIONS,
+  POST_UPDATE_TOOL_DEFINITION,
   {
     name: "list_sites",
     description:
