@@ -3,6 +3,9 @@ name: reels-carousel-factory
 description: Plan and produce source-linked Instagram carousel image packs for Reels Expert, including branded slide composites, per-slide QA, and parallel Codex worker coordination. Use for one or more carousels; do not use for Reel video masters or generic image editing.
 ---
 
+> **MANDATORY DEC 9 STANDARD (`R-CAROUSEL-BG-SWAP` / skill `carousel-god`):**
+> **NEVER generate a carousel from scratch** (screams AI slop). Always copy ONLY proven real-market poses, framing, expressions & outfits via Stage 3A (`nano_banana_3` / `gpt_image_2_6`) -> Stage 3B (`seedream_v5_pro` `is_inpaint: true`), then run **Stage 3C Real-Plate Background Swap** using the active model's locked Home Base worlds or real unedited location plates (`/data/OpenBot/Shared/carousel-bg-plates/<model>/`) with Slide 1 World-Anchor chaining, unified relighting/contact shadows, and cold 3-Way Visual QA (`Source | Stage 1 | FINAL Original BG`). Read `skills/carousel-god/SKILL.md` (or `/data/OpenBot/Shared/carousel-god/SKILL.md`) before every carousel job!
+
 > **Generation route (Vincent 2026-10-18/19).** Every paid generation goes through the hole.fm generation app MCP:
 > `generation_paid_models` (approved engines only: Seedance, WAN, GPT Image 2.5, Nano Banana 2.1; Kling via Kling MCP),
 > `generation_paid_model_schema`, `generation_paid_quote`, `generation_paid_run`, `generation_paid_status` (US$30 per
